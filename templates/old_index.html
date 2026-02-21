@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BioAuth Vision</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a3a;
+    --accent: #00e5ff;
+    --accent2: #ff3c6e;
+    --green: #00ff88;
+    --text: #e8e8f0;
+    --muted: #6a6a80;
+    --font: 'Syne', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+
+  /* GRID NOISE BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  .wrapper { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 24px 60px; }
+
+  /* HEADER */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 28px 0 32px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+  .logo {
+    font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
+  .status-bar { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+  .status-bar span { color: var(--green); }
+
+  /* TABS */
+  .tabs { display: flex; gap: 4px; margin-bottom: 32px; border-bottom: 1px solid var(--border); }
+  .tab {
+    padding: 10px 20px; font-family: var(--font); font-size: 0.85rem; font-weight: 700;
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    text-transform: uppercase; letter-spacing: 1px;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+    transition: all 0.2s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* PANELS */
+  .panel { display: none; animation: fadeIn 0.3s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  /* CARDS */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 28px;
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 2px; color: var(--muted); margin-bottom: 18px;
+  }
+
+  /* GRID */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media(max-width:700px){ .grid2{ grid-template-columns:1fr; } }
+
+  /* FORM ELEMENTS */
+  input[type="text"], input[type="url"] {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--mono); font-size: 0.9rem;
+    padding: 10px 14px; border-radius: 8px; outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus, input[type="url"]:focus { border-color: var(--accent); }
+  input[type="file"] { display: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 22px; border-radius: 8px; border: none;
+    font-family: var(--font); font-size: 0.85rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #33ecff; box-shadow: 0 0 20px rgba(0,229,255,0.3); }
+  .btn-danger { background: var(--accent2); color: #fff; }
+  .btn-danger:hover { background: #ff5a85; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-green { background: var(--green); color: #000; }
+  .btn-green:hover { box-shadow: 0 0 20px rgba(0,255,136,0.3); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* PROGRESS BAR */
+  .progress-wrap { margin: 14px 0; }
+  .progress-label { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); margin-bottom: 6px; }
+  .progress-bar-bg { background: var(--surface2); border-radius: 4px; height: 6px; overflow: hidden; }
+  .progress-bar { height: 100%; background: var(--accent); border-radius: 4px; width: 0%; transition: width 0.3s; }
+
+  /* VIDEO STREAM */
+  .video-container {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden;
+    aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .video-container img { width: 100%; height: 100%; object-fit: cover; display: none; }
+  .video-container img.visible { display: block; }
+  .video-placeholder {
+    text-align: center; color: var(--muted);
+    font-family: var(--mono); font-size: 0.8rem;
+  }
+  .video-placeholder .icon { font-size: 2.5rem; margin-bottom: 10px; opacity: 0.3; }
+
+  /* IDENTITIES GRID */
+  .identities-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+  .identity-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+    display: flex; flex-direction: column; gap: 8px;
+    position: relative; overflow: hidden;
+  }
+  .identity-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--accent);
+  }
+  .identity-name { font-weight: 700; font-size: 0.95rem; }
+  .identity-meta { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
+  .identity-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 4px;
+    font-family: var(--mono); font-size: 0.65rem; font-weight: 500;
+  }
+  .badge-active { background: rgba(0,255,136,0.15); color: var(--green); }
+  .badge-pending { background: rgba(255,60,110,0.15); color: var(--accent2); }
+  .identity-del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 0.75rem; font-family: var(--mono); text-align: left; }
+  .identity-del:hover { color: var(--accent2); }
+
+  /* DETECTIONS */
+  .detection-list { display: flex; flex-direction: column; gap: 8px; min-height: 80px; }
+  .detection-item {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface2); border-radius: 8px; padding: 10px 14px;
+    font-family: var(--mono); font-size: 0.8rem;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn { from{opacity:0;transform:translateX(-10px)} to{opacity:1;transform:translateX(0)} }
+  .det-name { font-weight: 500; }
+  .det-known { color: var(--accent2); }
+  .det-unknown { color: var(--muted); }
+  .det-score { color: var(--muted); }
+
+  /* FILE UPLOAD DROP ZONE */
+  .dropzone {
+    border: 2px dashed var(--border); border-radius: 10px;
+    padding: 30px; text-align: center; cursor: pointer;
+    transition: all 0.2s; color: var(--muted); font-family: var(--mono); font-size: 0.85rem;
+  }
+  .dropzone:hover, .dropzone.dragover { border-color: var(--accent); color: var(--accent); background: rgba(0,229,255,0.03); }
+  .dropzone .icon { font-size: 2rem; margin-bottom: 8px; }
+
+  /* TOAST */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 999;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 20px;
+    font-family: var(--mono); font-size: 0.8rem;
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.3s;
+    max-width: 320px;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { border-left: 3px solid var(--green); }
+  #toast.error { border-left: 3px solid var(--accent2); }
+
+  /* MISC */
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .spacer { flex: 1; }
+  .mt { margin-top: 14px; }
+  .empty-state { text-align: center; padding: 40px; color: var(--muted); font-family: var(--mono); font-size: 0.8rem; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="logo">
+      <div class="logo-dot"></div>
+      FaceID System
+    </div>
+    <div class="status-bar" id="statusBar">
+      Loaded: <span id="idCount">{{ known_identities|length }}</span> identities
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('recognition')">🎯 Recognition</button>
+    <button class="tab" onclick="switchTab('enroll')">➕ Enroll</button>
+    <button class="tab" onclick="switchTab('dataset')">🗂 Dataset</button>
+  </div>
+
+  <!-- ======================== RECOGNITION PANEL ======================== -->
+  <div class="panel active" id="panel-recognition">
+    <div class="grid2">
+      <div>
+        <div class="card">
+          <div class="card-title">Stream Source</div>
+          <div class="row">
+            <input type="text" id="rtspInput" placeholder="RTSP URL or 0 for webcam" value="0" style="flex:1"/>
+          </div>
+          <div class="row mt">
+            <button class="btn btn-green" id="btnStartRec" onclick="startRecognition()">▶ Start</button>
+            <button class="btn btn-danger" id="btnStopRec" onclick="stopRecognition()" disabled>■ Stop</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Live Detections</div>
+          <div class="detection-list" id="detectionList">
+            <div class="empty-state">No detections yet</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card-title" style="margin-bottom:10px">Live Feed</div>
+        <div class="video-container" id="recVideoWrap">
+          <div class="video-placeholder">
+            <div class="icon">📷</div>
+            Start recognition to see feed
+          </div>
+          <img id="recFeed" src="" alt="Recognition Feed"/>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== ENROLL PANEL ======================== -->
+  <div class="panel" id="panel-enroll">
+    <div class="grid2">
+
+      <!-- Webcam Capture -->
+      <div class="card">
+        <div class="card-title">📹 Enroll via Webcam</div>
+        <p style="color:var(--muted);font-size:0.85rem;margin-bottom:16px">Capture 20 frames automatically from your webcam.</p>
+        <div class="progress-wrap" id="captureProgressWrap" style="display:none">
+          <div class="progress-label" id="captureLabel">0 / 20 captured</div>
+          <div class="progress-bar-bg"><div class="progress-bar" id="captureBar"></div></div>
+        </div>
+        <div class="video-container mt" id="captureVideoWrap" style="display:none">
+          <img id="captureFeed" src="/capture/feed" alt="Capture Feed"/>
+        </div>
+        <div class="row mt" id="captureNameRow" style="display:none">
+          <input type="text" id="captureNameInput" placeholder="Person's name" style="flex:1"/>
+          <button class="btn btn-primary" onclick="saveCapturedFace()">Save</button>
+        </div>
+        <div class="row mt" id="captureStartRow">
+          <button class="btn btn-primary" onclick="startCapture()">▶ Start Capture</button>
+        </div>
+      </div>
+
+      <!-- Upload Images -->
+      <div class="card">
+        <div class="card-title">🖼 Enroll via Images</div>
+        <p style="color:var(--muted);font-size:0.85rem;margin-bottom:16px">Upload multiple face images for a person.</p>
+        <input type="text" id="uploadNameInput" placeholder="Person's name" style="margin-bottom:12px"/>
+        <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()"
+          ondragover="event.preventDefault();this.classList.add('dragover')"
+          ondragleave="this.classList.remove('dragover')"
+          ondrop="handleDrop(event)">
+          <div class="icon">📂</div>
+          Drop images here or click to browse
+          <input type="file" id="fileInput" multiple accept="image/*" onchange="handleFileSelect(event)"/>
+        </div>
+        <div id="uploadFileCount" style="font-family:var(--mono);font-size:0.75rem;color:var(--muted);margin-top:8px"></div>
+        <div class="row mt">
+          <button class="btn btn-primary" onclick="uploadImages()">⬆ Upload & Enroll</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ======================== DATASET PANEL ======================== -->
+  <div class="panel" id="panel-dataset">
+    <div class="card" style="margin-bottom:20px">
+      <div class="row">
+        <div>
+          <div class="card-title">Dataset Management</div>
+          <p style="color:var(--muted);font-size:0.85rem">Re-process all images and regenerate embeddings.</p>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost" onclick="processDataset()">⚙ Re-process All</button>
+      </div>
+    </div>
+
+    <div class="card-title" style="margin-bottom:12px">Enrolled Identities ({{ people|length }})</div>
+    {% if people %}
+    <div class="identities-grid">
+      {% for person in people %}
+      <div class="identity-card" id="card-{{ person.name }}">
+        <div class="identity-name">{{ person.name }}</div>
+        <div class="identity-meta">{{ person.image_count }} images</div>
+        <div>
+          {% if person.has_embedding %}
+          <span class="identity-badge badge-active">✓ Embedded</span>
+          {% else %}
+          <span class="identity-badge badge-pending">⚠ No Embedding</span>
+          {% endif %}
+        </div>
+        <button class="identity-del" onclick="deletePerson('{{ person.name }}')">✕ Delete</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">No identities enrolled yet. Go to Enroll to add faces.</div>
+    {% endif %}
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ======================== TABS ========================
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ======================== TOAST ========================
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  setTimeout(() => t.className = '', 3000);
+}
+
+// ======================== RECOGNITION ========================
+let recPollInterval = null;
+
+async function startRecognition() {
+  const url = document.getElementById('rtspInput').value.trim() || '0';
+  const res = await fetch('/recognition/start', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({rtsp_url: url})
+  });
+  const data = await res.json();
+  if (data.error) { showToast(data.error, 'error'); return; }
+
+  document.getElementById('recFeed').src = '/recognition/feed?' + Date.now();
+  document.getElementById('recFeed').classList.add('visible');
+  document.querySelector('#recVideoWrap .video-placeholder').style.display = 'none';
+  document.getElementById('btnStartRec').disabled = true;
+  document.getElementById('btnStopRec').disabled = false;
+
+  recPollInterval = setInterval(pollDetections, 1000);
+  showToast('Recognition started');
+}
+
+async function stopRecognition() {
+  await fetch('/recognition/stop', {method: 'POST'});
+  clearInterval(recPollInterval);
+  document.getElementById('recFeed').src = '';
+  document.getElementById('recFeed').classList.remove('visible');
+  document.querySelector('#recVideoWrap .video-placeholder').style.display = '';
+  document.getElementById('btnStartRec').disabled = false;
+  document.getElementById('btnStopRec').disabled = true;
+  showToast('Recognition stopped');
+}
+
+async function pollDetections() {
+  const res = await fetch('/recognition/detections');
+  const data = await res.json();
+  const list = document.getElementById('detectionList');
+  if (!data.detections || data.detections.length === 0) {
+    list.innerHTML = '<div class="empty-state">No faces detected</div>';
+    return;
+  }
+  list.innerHTML = data.detections.map(d => `
+    <div class="detection-item">
+      <span class="det-name ${d.name === 'Unknown' ? 'det-unknown' : 'det-known'}">${d.name}</span>
+      <span class="det-score">${(d.score * 100).toFixed(1)}%</span>
+    </div>
+  `).join('');
+}
+
+// ======================== WEBCAM CAPTURE ========================
+let capturePollInterval = null;
+
+async function startCapture() {
+  const res = await fetch('/capture/start', {method: 'POST'});
+  const data = await res.json();
+  if (data.error) { showToast(data.error, 'error'); return; }
+
+  document.getElementById('captureStartRow').style.display = 'none';
+  document.getElementById('captureProgressWrap').style.display = '';
+  document.getElementById('captureVideoWrap').style.display = '';
+  document.getElementById('captureFeed').classList.add('visible');
+
+  capturePollInterval = setInterval(pollCaptureStatus, 500);
+}
+
+async function pollCaptureStatus() {
+  const res = await fetch('/capture/status');
+  const data = await res.json();
+  const pct = (data.count / 20) * 100;
+  document.getElementById('captureBar').style.width = pct + '%';
+  document.getElementById('captureLabel').textContent = `${data.count} / 20 captured`;
+
+  if (data.done) {
+    clearInterval(capturePollInterval);
+    document.getElementById('captureNameRow').style.display = '';
+    showToast('20 frames captured! Enter name to save.');
+  }
+}
+
+async function saveCapturedFace() {
+  const name = document.getElementById('captureNameInput').value.trim();
+  if (!name) { showToast('Enter a name first', 'error'); return; }
+
+  const res = await fetch('/capture/save', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({name})
+  });
+  const data = await res.json();
+  if (data.error) { showToast(data.error, 'error'); return; }
+
+  showToast(`Enrolled: ${name}`);
+  // Reset UI
+  document.getElementById('captureStartRow').style.display = '';
+  document.getElementById('captureProgressWrap').style.display = 'none';
+  document.getElementById('captureVideoWrap').style.display = 'none';
+  document.getElementById('captureNameRow').style.display = 'none';
+  document.getElementById('captureNameInput').value = '';
+  document.getElementById('captureBar').style.width = '0%';
+  updateIdCount();
+}
+
+// ======================== UPLOAD ========================
+let selectedFiles = [];
+
+function handleFileSelect(e) {
+  selectedFiles = Array.from(e.target.files);
+  document.getElementById('uploadFileCount').textContent = `${selectedFiles.length} file(s) selected`;
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropzone').classList.remove('dragover');
+  selectedFiles = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+  document.getElementById('uploadFileCount').textContent = `${selectedFiles.length} image(s) dropped`;
+}
+
+async function uploadImages() {
+  const name = document.getElementById('uploadNameInput').value.trim();
+  if (!name) { showToast('Enter a name first', 'error'); return; }
+  if (selectedFiles.length === 0) { showToast('Select images first', 'error'); return; }
+
+  const fd = new FormData();
+  fd.append('name', name);
+  selectedFiles.forEach(f => fd.append('images', f));
+
+  const res = await fetch('/upload', {method: 'POST', body: fd});
+  const data = await res.json();
+  if (data.error) { showToast(data.error, 'error'); return; }
+
+  showToast(`Enrolled: ${name}`);
+  document.getElementById('uploadNameInput').value = '';
+  document.getElementById('uploadFileCount').textContent = '';
+  selectedFiles = [];
+  updateIdCount();
+}
+
+// ======================== DATASET ========================
+async function processDataset() {
+  showToast('Processing dataset...');
+  const res = await fetch('/dataset/process', {method: 'POST'});
+  const data = await res.json();
+  showToast(`Done. ${data.identities.length} identities loaded.`);
+  updateIdCount(data.identities.length);
+}
+
+async function deletePerson(name) {
+  if (!confirm(`Delete ${name}?`)) return;
+  const res = await fetch(`/person/${encodeURIComponent(name)}/delete`, {method: 'POST'});
+  const data = await res.json();
+  if (data.status === 'deleted') {
+    document.getElementById('card-' + name)?.remove();
+    showToast(`Deleted: ${name}`);
+    updateIdCount();
+  }
+}
+
+function updateIdCount(n) {
+  if (n !== undefined) {
+    document.getElementById('idCount').textContent = n;
+    return;
+  }
+  fetch('/recognition/detections').then(() => {
+    // just refresh
+    location.reload();
+  });
+}
+</script>
+</body>
+</html>

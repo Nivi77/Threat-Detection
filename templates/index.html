@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FaceID — Biometric Recognition</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a3a;
+    --accent: #00e5ff;
+    --accent2: #ff3c6e;
+    --green: #00ff88;
+    --text: #e8e8f0;
+    --muted: #6a6a80;
+    --font: 'Syne', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+  .wrapper { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 24px 60px; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 28px 0 32px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+  .logo { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px; display: flex; align-items: center; gap: 10px; }
+  .logo-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
+  .status-bar { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+  .status-bar span { color: var(--green); }
+  .tabs { display: flex; gap: 4px; margin-bottom: 32px; border-bottom: 1px solid var(--border); }
+  .tab { padding: 10px 20px; font-family: var(--font); font-size: 0.85rem; font-weight: 700; background: none; border: none; color: var(--muted); cursor: pointer; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.2s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .panel { display: none; animation: fadeIn 0.3s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 28px; margin-bottom: 20px; }
+  .card-title { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); margin-bottom: 18px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media(max-width:700px){ .grid2{ grid-template-columns:1fr; } }
+  input[type="text"] { width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-family: var(--mono); font-size: 0.9rem; padding: 10px 14px; border-radius: 8px; outline: none; transition: border-color 0.2s; }
+  input[type="text"]:focus { border-color: var(--accent); }
+  input[type="file"] { display: none; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 22px; border-radius: 8px; border: none; font-family: var(--font); font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer; transition: all 0.2s; }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #33ecff; box-shadow: 0 0 20px rgba(0,229,255,0.3); }
+  .btn-danger { background: var(--accent2); color: #fff; }
+  .btn-danger:hover { background: #ff5a85; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-green { background: var(--green); color: #000; }
+  .btn-green:hover { box-shadow: 0 0 20px rgba(0,255,136,0.3); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .progress-wrap { margin: 14px 0; }
+  .progress-label { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); margin-bottom: 6px; }
+  .progress-bar-bg { background: var(--surface2); border-radius: 4px; height: 6px; overflow: hidden; }
+  .progress-bar { height: 100%; background: var(--accent); border-radius: 4px; width: 0%; transition: width 0.3s; }
+  .video-container { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; position: relative; }
+  .video-container video, .video-container img.annotated { width: 100%; height: 100%; object-fit: cover; }
+  .video-placeholder { text-align: center; color: var(--muted); font-family: var(--mono); font-size: 0.8rem; }
+  .video-placeholder .icon { font-size: 2.5rem; margin-bottom: 10px; opacity: 0.3; }
+  .identities-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+  .identity-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px; position: relative; overflow: hidden; }
+  .identity-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--accent); }
+  .identity-name { font-weight: 700; font-size: 0.95rem; }
+  .identity-meta { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
+  .identity-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-family: var(--mono); font-size: 0.65rem; font-weight: 500; }
+  .badge-active { background: rgba(0,255,136,0.15); color: var(--green); }
+  .badge-pending { background: rgba(255,60,110,0.15); color: var(--accent2); }
+  .identity-del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 0.75rem; font-family: var(--mono); text-align: left; }
+  .identity-del:hover { color: var(--accent2); }
+  .detection-list { display: flex; flex-direction: column; gap: 8px; min-height: 80px; }
+  .detection-item { display: flex; align-items: center; justify-content: space-between; background: var(--surface2); border-radius: 8px; padding: 10px 14px; font-family: var(--mono); font-size: 0.8rem; animation: slideIn 0.3s ease; }
+  @keyframes slideIn { from{opacity:0;transform:translateX(-10px)} to{opacity:1;transform:translateX(0)} }
+  .det-known { color: var(--accent2); }
+  .det-unknown { color: var(--muted); }
+  .det-score { color: var(--muted); }
+  .dropzone { border: 2px dashed var(--border); border-radius: 10px; padding: 30px; text-align: center; cursor: pointer; transition: all 0.2s; color: var(--muted); font-family: var(--mono); font-size: 0.85rem; }
+  .dropzone:hover, .dropzone.dragover { border-color: var(--accent); color: var(--accent); background: rgba(0,229,255,0.03); }
+  .dropzone .icon { font-size: 2rem; margin-bottom: 8px; }
+  #toast { position: fixed; bottom: 24px; right: 24px; z-index: 999; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 20px; font-family: var(--mono); font-size: 0.8rem; transform: translateY(80px); opacity: 0; transition: all 0.3s; max-width: 320px; }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { border-left: 3px solid var(--green); }
+  #toast.error { border-left: 3px solid var(--accent2); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .spacer { flex: 1; }
+  .mt { margin-top: 14px; }
+  .empty-state { text-align: center; padding: 40px; color: var(--muted); font-family: var(--mono); font-size: 0.8rem; }
+  /* cam permission banner */
+  #camBanner { display:none; background: rgba(255,60,110,0.1); border: 1px solid var(--accent2); border-radius:8px; padding:12px 16px; font-family:var(--mono); font-size:0.8rem; color:var(--accent2); margin-bottom:14px; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="logo">
+      <div class="logo-dot"></div>
+      FaceID System
+    </div>
+    <div class="status-bar">
+      Loaded: <span id="idCount">{{ known_identities|length }}</span> identities
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('recognition', this)">🎯 Recognition</button>
+    <button class="tab" onclick="switchTab('enroll', this)">➕ Enroll</button>
+    <button class="tab" onclick="switchTab('dataset', this)">🗂 Dataset</button>
+  </div>
+
+  <!-- ======================== RECOGNITION PANEL ======================== -->
+  <div class="panel active" id="panel-recognition">
+    <div id="recCamBanner" style="display:none;background:rgba(255,60,110,0.1);border:1px solid var(--accent2);border-radius:8px;padding:12px 16px;font-family:var(--mono);font-size:0.8rem;color:var(--accent2);margin-bottom:14px;">⚠ Camera access was denied. Please allow camera access in your browser and try again.</div>
+    <div class="grid2">
+      <div>
+        <div class="card">
+          <div class="card-title">Camera Source</div>
+          <p style="color:var(--muted);font-size:0.82rem;margin-bottom:12px">Uses your device's camera. Browser will request permission.</p>
+          <div class="row">
+            <button class="btn btn-green" id="btnStartRec" onclick="startRecognition()">▶ Start</button>
+            <button class="btn btn-danger" id="btnStopRec" onclick="stopRecognition()" disabled>■ Stop</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Live Detections</div>
+          <div class="detection-list" id="detectionList">
+            <div class="empty-state">No detections yet</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card-title" style="margin-bottom:10px">Live Feed</div>
+        <div class="video-container" id="recVideoWrap">
+          <div class="video-placeholder" id="recPlaceholder">
+            <div class="icon">📷</div>
+            Start recognition to see feed
+          </div>
+          <!-- Raw browser camera preview (hidden) -->
+          <video id="recRawVideo" autoplay playsinline muted style="display:none"></video>
+          <!-- Annotated frames returned by server -->
+          <img id="recAnnotated" class="annotated" src="" alt="" style="display:none; position:absolute; inset:0;"/>
+        </div>
+        <!-- Hidden canvas for frame capture -->
+        <canvas id="recCanvas" style="display:none"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== ENROLL PANEL ======================== -->
+  <div class="panel" id="panel-enroll">
+    <div class="grid2">
+
+      <!-- Webcam Capture -->
+      <div class="card">
+        <div class="card-title">📹 Enroll via Webcam</div>
+        <p style="color:var(--muted);font-size:0.85rem;margin-bottom:16px">Captures 20 frames from your device's camera.</p>
+        <div id="capCamBanner" style="display:none;background:rgba(255,60,110,0.1);border:1px solid var(--accent2);border-radius:8px;padding:12px 16px;font-family:var(--mono);font-size:0.8rem;color:var(--accent2);margin-bottom:14px;">
+          ⚠ Camera access denied. Please allow camera in your browser settings.
+        </div>
+        <div class="progress-wrap" id="captureProgressWrap" style="display:none">
+          <div class="progress-label" id="captureLabel">0 / 20 captured</div>
+          <div class="progress-bar-bg"><div class="progress-bar" id="captureBar"></div></div>
+        </div>
+        <!-- Camera preview + annotated overlay -->
+        <div class="video-container mt" id="captureVideoWrap" style="display:none; position:relative;">
+          <video id="captureRawVideo" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;"></video>
+          <img id="captureAnnotated" src="" alt="" style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;"/>
+        </div>
+        <canvas id="captureCanvas" style="display:none"></canvas>
+        <div class="row mt" id="captureNameRow" style="display:none">
+          <input type="text" id="captureNameInput" placeholder="Person's name" style="flex:1"/>
+          <button class="btn btn-primary" onclick="saveCapturedFace()">Save</button>
+        </div>
+        <div class="row mt" id="captureStartRow">
+          <button class="btn btn-primary" onclick="startCapture()">▶ Start Capture</button>
+        </div>
+      </div>
+
+      <!-- Upload Images -->
+      <div class="card">
+        <div class="card-title">🖼 Enroll via Images</div>
+        <p style="color:var(--muted);font-size:0.85rem;margin-bottom:16px">Upload multiple face images for a person.</p>
+        <input type="text" id="uploadNameInput" placeholder="Person's name" style="margin-bottom:12px"/>
+        <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()"
+          ondragover="event.preventDefault();this.classList.add('dragover')"
+          ondragleave="this.classList.remove('dragover')"
+          ondrop="handleDrop(event)">
+          <div class="icon">📂</div>
+          Drop images here or click to browse
+          <input type="file" id="fileInput" multiple accept="image/*" onchange="handleFileSelect(event)"/>
+        </div>
+        <div id="uploadFileCount" style="font-family:var(--mono);font-size:0.75rem;color:var(--muted);margin-top:8px"></div>
+        <div class="row mt">
+          <button class="btn btn-primary" onclick="uploadImages()">⬆ Upload & Enroll</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ======================== DATASET PANEL ======================== -->
+  <div class="panel" id="panel-dataset">
+    <div class="card" style="margin-bottom:20px">
+      <div class="row">
+        <div>
+          <div class="card-title">Dataset Management</div>
+          <p style="color:var(--muted);font-size:0.85rem">Re-process all images and regenerate embeddings.</p>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost" onclick="processDataset()">⚙ Re-process All</button>
+      </div>
+    </div>
+    <div class="card-title" style="margin-bottom:12px">Enrolled Identities ({{ people|length }})</div>
+    {% if people %}
+    <div class="identities-grid">
+      {% for person in people %}
+      <div class="identity-card" id="card-{{ person.name }}">
+        <div class="identity-name">{{ person.name }}</div>
+        <div class="identity-meta">{{ person.image_count }} images</div>
+        <div>
+          {% if person.has_embedding %}
+          <span class="identity-badge badge-active">✓ Embedded</span>
+          {% else %}
+          <span class="identity-badge badge-pending">⚠ No Embedding</span>
+          {% endif %}
+        </div>
+        <button class="identity-del" onclick="deletePerson('{{ person.name }}')">✕ Delete</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">No identities enrolled yet. Go to Enroll to add faces.</div>
+    {% endif %}
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ======================== TABS ========================
+function switchTab(name, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  el.classList.add('active');
+}
+
+// ======================== TOAST ========================
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  setTimeout(() => t.className = '', 3500);
+}
+
+// ======================== CAMERA HELPERS ========================
+async function startCamera(videoEl) {
+  const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+  videoEl.srcObject = stream;
+  return stream;
+}
+
+function stopCamera(stream) {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+}
+
+function captureFrameB64(videoEl, canvasEl) {
+  canvasEl.width = videoEl.videoWidth || 640;
+  canvasEl.height = videoEl.videoHeight || 480;
+  canvasEl.getContext('2d').drawImage(videoEl, 0, 0);
+  return canvasEl.toDataURL('image/jpeg', 0.85);
+}
+
+// ======================== RECOGNITION ========================
+let recStream = null;
+let recLoopId = null;
+let recRunning = false;
+
+async function startRecognition() {
+  document.getElementById('recCamBanner').style.display = 'none';
+
+  // Make video element visible BEFORE requesting camera -- required by some browsers
+  document.getElementById('recPlaceholder').style.display = 'none';
+  document.getElementById('recRawVideo').style.display = 'block';
+
+  try {
+    recStream = await startCamera(document.getElementById('recRawVideo'));
+  } catch(e) {
+    // Restore placeholder if denied
+    document.getElementById('recRawVideo').style.display = 'none';
+    document.getElementById('recPlaceholder').style.display = '';
+    document.getElementById('recCamBanner').style.display = 'block';
+    showToast('Camera access denied', 'error');
+    return;
+  }
+
+  await fetch('/recognition/start', { method: 'POST' });
+
+  document.getElementById('recAnnotated').style.display = 'block';
+  document.getElementById('btnStartRec').disabled = true;
+  document.getElementById('btnStopRec').disabled = false;
+
+  recRunning = true;
+  recognitionLoop();
+  showToast('Recognition started');
+}
+
+async function recognitionLoop() {
+  if (!recRunning) return;
+
+  const video = document.getElementById('recRawVideo');
+  const canvas = document.getElementById('recCanvas');
+  const frame = captureFrameB64(video, canvas);
+
+  try {
+    const res = await fetch('/recognition/frame', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ frame })
+    });
+    const data = await res.json();
+
+    if (data.annotated) {
+      document.getElementById('recAnnotated').src = data.annotated;
+    }
+    if (data.detections) {
+      updateDetectionList(data.detections);
+    }
+  } catch(e) {}
+
+  if (recRunning) recLoopId = setTimeout(recognitionLoop, 150); // ~6fps to server
+}
+
+async function stopRecognition() {
+  recRunning = false;
+  clearTimeout(recLoopId);
+  stopCamera(recStream);
+  recStream = null;
+  await fetch('/recognition/stop', { method: 'POST' });
+
+  document.getElementById('recRawVideo').style.display = 'none';
+  document.getElementById('recAnnotated').style.display = 'none';
+  document.getElementById('recAnnotated').src = '';
+  document.getElementById('recPlaceholder').style.display = '';
+  document.getElementById('btnStartRec').disabled = false;
+  document.getElementById('btnStopRec').disabled = true;
+  document.getElementById('detectionList').innerHTML = '<div class="empty-state">No detections yet</div>';
+  showToast('Recognition stopped');
+}
+
+function updateDetectionList(detections) {
+  const list = document.getElementById('detectionList');
+  if (!detections || detections.length === 0) {
+    list.innerHTML = '<div class="empty-state">No faces detected</div>';
+    return;
+  }
+  list.innerHTML = detections.map(d => `
+    <div class="detection-item">
+      <span class="${d.name === 'Unknown' ? 'det-unknown' : 'det-known'}">${d.name}</span>
+      <span class="det-score">${(d.score * 100).toFixed(1)}%</span>
+    </div>
+  `).join('');
+}
+
+// ======================== WEBCAM CAPTURE ========================
+let capStream = null;
+let capLoopId = null;
+let capRunning = false;
+let capDone = false;
+
+async function startCapture() {
+  document.getElementById('capCamBanner').style.display = 'none';
+  try {
+    capStream = await startCamera(document.getElementById('captureRawVideo'));
+  } catch(e) {
+    document.getElementById('capCamBanner').style.display = 'block';
+    showToast('Camera access denied', 'error');
+    return;
+  }
+
+  await fetch('/capture/start', { method: 'POST' });
+
+  document.getElementById('captureStartRow').style.display = 'none';
+  document.getElementById('captureProgressWrap').style.display = '';
+  document.getElementById('captureVideoWrap').style.display = '';
+
+  capRunning = true;
+  capDone = false;
+  captureLoop();
+}
+
+async function captureLoop() {
+  if (!capRunning || capDone) return;
+
+  const video = document.getElementById('captureRawVideo');
+  const canvas = document.getElementById('captureCanvas');
+  const frame = captureFrameB64(video, canvas);
+
+  try {
+    const res = await fetch('/capture/frame', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ frame })
+    });
+    const data = await res.json();
+
+    const pct = (data.count / 20) * 100;
+    document.getElementById('captureBar').style.width = pct + '%';
+    document.getElementById('captureLabel').textContent = `${data.count} / 20 captured`;
+
+    if (data.annotated) {
+      const ann = document.getElementById('captureAnnotated');
+      ann.src = data.annotated;
+      ann.style.display = 'block';
+    }
+
+    if (data.done) {
+      capDone = true;
+      capRunning = false;
+      stopCamera(capStream);
+      capStream = null;
+      document.getElementById('captureNameRow').style.display = '';
+      showToast('20 frames captured! Enter name to save.');
+      return;
+    }
+  } catch(e) {}
+
+  capLoopId = setTimeout(captureLoop, 200); // ~5fps
+}
+
+async function saveCapturedFace() {
+  const name = document.getElementById('captureNameInput').value.trim();
+  if (!name) { showToast('Enter a name first', 'error'); return; }
+
+  const res = await fetch('/capture/save', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name })
+  });
+  const data = await res.json();
+  if (data.error) { showToast(data.error, 'error'); return; }
+
+  showToast(`Enrolled: ${name}`);
+  // Reset UI
+  document.getElementById('captureStartRow').style.display = '';
+  document.getElementById('captureProgressWrap').style.display = 'none';
+  document.getElementById('captureVideoWrap').style.display = 'none';
+  document.getElementById('captureNameRow').style.display = 'none';
+  document.getElementById('captureNameInput').value = '';
+  document.getElementById('captureBar').style.width = '0%';
+  document.getElementById('captureAnnotated').style.display = 'none';
+  document.getElementById('idCount').textContent = parseInt(document.getElementById('idCount').textContent) + 1;
+}
+
+// ======================== UPLOAD ========================
+let selectedFiles = [];
+
+function handleFileSelect(e) {
+  selectedFiles = Array.from(e.target.files);
+  document.getElementById('uploadFileCount').textContent = `${selectedFiles.length} file(s) selected`;
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropzone').classList.remove('dragover');
+  selectedFiles = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+  document.getElementById('uploadFileCount').textContent = `${selectedFiles.length} image(s) dropped`;
+}
+
+async function uploadImages() {
+  const name = document.getElementById('uploadNameInput').value.trim();
+  if (!name) { showToast('Enter a name first', 'error'); return; }
+  if (selectedFiles.length === 0) { showToast('Select images first', 'error'); return; }
+
+  const fd = new FormData();
+  fd.append('name', name);
+  selectedFiles.forEach(f => fd.append('images', f));
+
+  showToast('Uploading...');
+  const res = await fetch('/upload', { method: 'POST', body: fd });
+  const data = await res.json();
+  if (data.error) { showToast(data.error, 'error'); return; }
+
+  showToast(`Enrolled: ${name}`);
+  document.getElementById('uploadNameInput').value = '';
+  document.getElementById('uploadFileCount').textContent = '';
+  selectedFiles = [];
+}
+
+// ======================== DATASET ========================
+async function processDataset() {
+  showToast('Processing dataset...');
+  const res = await fetch('/dataset/process', { method: 'POST' });
+  const data = await res.json();
+  showToast(`Done. ${data.identities.length} identities loaded.`);
+  document.getElementById('idCount').textContent = data.identities.length;
+}
+
+async function deletePerson(name) {
+  if (!confirm(`Delete ${name}?`)) return;
+  const res = await fetch(`/person/${encodeURIComponent(name)}/delete`, { method: 'POST' });
+  const data = await res.json();
+  if (data.status === 'deleted') {
+    document.getElementById('card-' + name)?.remove();
+    showToast(`Deleted: ${name}`);
+    const cur = parseInt(document.getElementById('idCount').textContent);
+    document.getElementById('idCount').textContent = Math.max(0, cur - 1);
+  }
+}
+</script>
+</body>
+</html>
